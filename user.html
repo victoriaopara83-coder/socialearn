@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Social Earning</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #28a745; 
+            --secondary: #218838;
+            --bg: #FDFBF7; 
+            --text: #333;
+            --white: #fff;
+            --shadow: 0 4px 15px rgba(0,0,0,0.08);
+            --success: #2ecc71;
+            --warning: #f39c12;
+            --danger: #e74c3c;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 20px; }
+
+        /* LOADING */
+        .loading-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.95); z-index: 9999;
+            display: none; flex-direction: column; justify-content: center; align-items: center;
+        }
+        .spinner {
+            border: 5px solid #f3f3f3; border-top: 5px solid var(--primary);
+            border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; margin-bottom: 15px;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* UI ELEMENTS */
+        .view { display: none; padding: 20px; animation: fadeIn 0.3s; min-height: 100vh; }
+        .view.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* HEADER */
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; margin-bottom: 20px; }
+        .page-header { display: flex; align-items: center; padding: 15px 20px; background: white; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .back-btn { font-size: 20px; color: var(--text); margin-right: 15px; cursor: pointer; }
+        .page-title { font-weight: 700; font-size: 18px; }
+
+        /* GATE / AUTH */
+        .gate-container { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; }
+        .gate-icon { font-size: 60px; color: var(--primary); margin-bottom: 20px; }
+        .btn { width: 100%; padding: 15px; border: none; border-radius: 10px; font-weight: 600; font-size: 16px; cursor: pointer; margin-bottom: 10px; transition: 0.3s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { border: 2px solid var(--primary); color: var(--primary); background: transparent; }
+
+        .form-group { margin-bottom: 15px; text-align: left; }
+        .form-group label { font-size: 12px; color: #666; font-weight: 600; }
+        .form-input { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; background: #fff; }
+        select.form-input { appearance: none; -webkit-appearance: none; }
+
+        /* HOME SQUARES GRID */
+        .home-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .home-card { background: white; padding: 25px 15px; border-radius: 15px; text-align: center; box-shadow: var(--shadow); cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 140px; }
+        .home-card:active { transform: scale(0.97); }
+        .home-card i { font-size: 35px; color: var(--primary); margin-bottom: 10px; }
+        .home-card span { font-weight: 700; color: #444; font-size: 14px; }
+        .home-card.full-width { grid-column: span 2; height: auto; flex-direction: row; justify-content: space-between; padding: 20px; text-align: left; }
+        .home-card.full-width div { text-align: left; }
+        
+        /* TASK STYLES */
+        .task-card { background: white; padding: 15px; border-radius: 12px; box-shadow: var(--shadow); margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; }
+        .task-info h4 { font-size: 16px; margin-bottom: 5px; }
+        .task-info p { font-size: 12px; color: var(--primary); font-weight: bold; }
+        
+        .btn-task { padding: 8px 15px; border-radius: 6px; font-size: 12px; border: none; cursor: pointer; color: white; font-weight: 600; min-width: 80px; }
+        .btn-start { background: var(--primary); }
+        .btn-claim { background: var(--warning); animation: pulse 2s infinite; }
+        .btn-pending { background: #ccc; color: #666; cursor: not-allowed; }
+        .btn-completed { background: var(--success); cursor: default; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.05); } 100% { transform: scale(1); } }
+
+        /* WALLET STYLES */
+        .wallet-card { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 25px; border-radius: 15px; text-align: center; margin-bottom: 20px; box-shadow: var(--shadow); margin-top: 20px; }
+        .balance-title { font-size: 14px; opacity: 0.9; }
+        .balance-amount { font-size: 32px; font-weight: 700; margin: 10px 0; }
+
+        /* PROFILE STYLES */
+        .profile-card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: var(--shadow); margin-top: 20px; }
+        .ref-box { background: #f9f9f9; padding: 15px; border-radius: 8px; margin-top: 10px; font-size: 13px; text-align: left; border: 1px solid #eee; }
+        .ref-link-input { width: 100%; padding: 10px; border: 1px dashed var(--primary); background: #fff; margin: 10px 0; font-size: 12px; color: #555; overflow-x: auto; white-space: nowrap; }
+        
+        .downline-list { margin-top: 15px; text-align: left; border-top: 1px solid #eee; padding-top: 10px; display: none; }
+        .downline-item { padding: 10px 0; border-bottom: 1px dashed #eee; font-size: 12px; display: flex; justify-content: space-between; }
+
+        /* MODALS */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 300; justify-content: center; align-items: center; }
+        .modal-content { background: white; width: 90%; max-width: 400px; padding: 20px; border-radius: 15px; text-align: center; position: relative; }
+        .close-modal { position: absolute; top: 10px; right: 15px; cursor: pointer; font-size: 20px; color: #888; }
+
+        /* HISTORY */
+        .history-list { max-height: 300px; overflow-y: auto; text-align: left; margin-top: 10px; }
+        .history-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #eee; }
+        .badge-status { padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        .status-Pending { background: #fff3cd; color: #856404; }
+        .status-Paid { background: #d4edda; color: #155724; }
+        .status-Rejected { background: #f8d7da; color: #721c24; }
+
+        .blog-post { background: white; border-radius: 10px; overflow: hidden; margin-bottom: 15px; box-shadow: var(--shadow); margin-top: 10px; }
+        .blog-img { width: 100%; height: 150px; background-color: #ddd; object-fit: cover; }
+        .blog-content { padding: 15px; }
+        
+        .saved-bank-box { background: #e8f5e9; padding: 10px; border-radius: 8px; text-align: left; margin-bottom: 20px; border: 1px dashed var(--primary); }
+        .user-welcome { display:flex; justify-content: space-between; align-items: center; }
+        .user-welcome h2 { font-size: 22px; }
+    </style>
+</head>
+<body>
+
+    <!-- LOADING OVERLAY -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+        <p style="font-weight: 600; color: #555;">Processing...</p>
+    </div>
+
+    <!-- 1. GATE VIEW -->
+    <div id="gate-view" class="view active">
+        <div class="gate-container">
+            <i class="fas fa-coins gate-icon"></i>
+            <h1>Social Earning</h1>
+            <p style="margin: 10px 0 30px; color: #666;">Earn Naira by completing tasks.</p>
+            <p style="font-size: 14px; margin-bottom: 10px;">You must buy a <b>Coupon Code</b> to register.</p>
+            <!-- UPDATED BOT LINK -->
+            <button class="btn btn-primary" onclick="window.open('https://t.me/Social_codebot', '_blank')">
+                <i class="fab fa-telegram"></i> Buy Coupon Code
+            </button>
+            <button class="btn btn-outline" onclick="nav('register-view')">Register with Coupon</button>
+            <p style="margin-top: 15px; font-size: 12px;">Already registered? <a href="#" onclick="nav('login-view')">Login</a></p>
+        </div>
+    </div>
+
+    <!-- 2. REGISTER VIEW -->
+    <div id="register-view" class="view">
+        <div class="gate-container">
+            <h2>Create Account</h2>
+            <div class="form-group">
+                <label>Phone Number (Your Login ID)</label>
+                <input type="number" id="reg-name" class="form-input" placeholder="e.g. 07012345678">
+            </div>
+            <div class="form-group"><label>Email</label><input type="email" id="reg-email" class="form-input"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="reg-pass" class="form-input"></div>
+            
+            <div class="form-group">
+                <label>Referral Phone Number (Optional)</label>
+                <!-- AUTO FILLED FROM URL -->
+                <input type="number" id="reg-ref" class="form-input" placeholder="Referrer ID">
+            </div>
+            
+            <div class="form-group"><label>Coupon Code</label><input type="text" id="reg-code" class="form-input"></div>
+            <button class="btn btn-primary" onclick="handleRegister()">Register & Start</button>
+            <p style="font-size: 12px; margin-top: 10px;" onclick="nav('login-view')">Back to Login</p>
+        </div>
+    </div>
+
+    <!-- 3. LOGIN VIEW -->
+    <div id="login-view" class="view">
+        <div class="gate-container">
+            <h2>Welcome Back</h2>
+            <div class="form-group"><label>Email</label><input type="email" id="login-email" class="form-input"></div>
+            <div class="form-group"><label>Password</label><input type="password" id="login-pass" class="form-input"></div>
+            <button class="btn btn-primary" onclick="handleLogin()">Login</button>
+            <p style="font-size: 12px; margin-top: 10px;" onclick="nav('gate-view')">Back</p>
+        </div>
+    </div>
+
+    <!-- 4. MAIN DASHBOARD (SQUARES ONLY) -->
+    <div id="dashboard-view" class="view">
+        <div class="header user-welcome">
+            <div>
+                <p style="font-size:12px; color:#666;">Welcome,</p>
+                <h2 id="home-name">User</h2>
+            </div>
+            <div style="text-align:right;">
+                <p style="font-size:12px; color:#666;">Balance</p>
+                <h3 style="color:var(--primary);">₦<span id="home-total">0</span></h3>
+            </div>
+        </div>
+
+        <div class="home-grid">
+            <!-- SQUARE 1: TASKS -->
+            <div class="home-card" onclick="nav('tasks-view')">
+                <i class="fas fa-tasks"></i>
+                <span>Available Tasks</span>
+            </div>
+
+            <!-- SQUARE 2: WALLET -->
+            <div class="home-card" onclick="nav('wallet-view')">
+                <i class="fas fa-wallet"></i>
+                <span>My Wallet</span>
+            </div>
+
+            <!-- SQUARE 3: PROFILE -->
+            <div class="home-card" onclick="nav('profile-view')">
+                <i class="fas fa-user-circle"></i>
+                <span>My Profile</span>
+            </div>
+
+            <!-- SQUARE 4: NEWS -->
+            <div class="home-card" onclick="nav('news-view')">
+                <i class="fas fa-newspaper"></i>
+                <span>News / Blog</span>
+            </div>
+
+             <!-- LOGOUT -->
+             <div class="home-card full-width" onclick="logout()" style="background: #fee; border: 1px solid #fcc;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <i class="fas fa-sign-out-alt" style="color:var(--danger); font-size:24px; margin:0;"></i>
+                    <span style="color:var(--danger);">Logout</span>
+                </div>
+                <i class="fas fa-chevron-right" style="font-size:16px; color:var(--danger); margin:0;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. SUB-PAGE: TASKS -->
+    <div id="tasks-view" class="view" style="padding:0;">
+        <div class="page-header">
+            <i class="fas fa-arrow-left back-btn" onclick="nav('dashboard-view')"></i>
+            <span class="page-title">Tasks</span>
+        </div>
+        <div style="padding: 20px;">
+            <div id="task-list">Loading tasks...</div>
+        </div>
+    </div>
+
+    <!-- 6. SUB-PAGE: WALLET -->
+    <div id="wallet-view" class="view" style="padding:0;">
+        <div class="page-header">
+            <i class="fas fa-arrow-left back-btn" onclick="nav('dashboard-view')"></i>
+            <span class="page-title">Wallet</span>
+        </div>
+        <div style="padding: 20px;">
+            <div class="wallet-card">
+                <div class="balance-title">Total Balance</div>
+                <div class="balance-amount">₦<span id="w-total">0</span></div>
+                <hr style="border-color: rgba(255,255,255,0.3); margin: 10px 0;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 15px;">
+                    <span style="font-size: 13px;">Task: ₦<span id="w-task-bal">0</span></span>
+                    <span style="font-size: 13px;">Ref: ₦<span id="w-ref-bal">0</span></span>
+                </div>
+                <button class="btn" style="background: white; color: var(--primary); width: 100%;" onclick="checkBankAndOpenSelect()">Withdraw Funds</button>
+            </div>
+
+            <div style="background:white; padding:15px; border-radius:10px; box-shadow:var(--shadow);">
+                <h4>Withdrawal History</h4>
+                <div id="withdrawal-history-list" class="history-list">
+                    <p style="font-size:12px; color:#888;">Loading history...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. SUB-PAGE: PROFILE -->
+    <div id="profile-view" class="view" style="padding:0;">
+        <div class="page-header">
+            <i class="fas fa-arrow-left back-btn" onclick="nav('dashboard-view')"></i>
+            <span class="page-title">Profile</span>
+        </div>
+        <div style="padding: 20px;">
+            <div class="profile-card">
+                <h2 id="p-name">User</h2>
+                <p id="p-email" style="color: #888; font-size: 14px;">user@email.com</p>
+                
+                <div class="ref-box">
+                    <p style="font-weight:bold; color:var(--primary);">Your Unique Referral Link:</p>
+                    <input type="text" id="p-ref-link" class="ref-link-input" readonly>
+                    <button class="btn btn-primary" style="padding:8px; font-size:12px;" onclick="copyRefLink()">Copy Link</button>
+                    
+                    <p style="margin-top:15px; font-size:11px; color:#666;">Share this link to earn ₦150 per invite.</p>
+                    
+                    <hr style="margin:15px 0; border:0; border-top:1px dashed #ddd;">
+                    
+                    <div style="display:flex; justify-content:space-between; align-items:center;">
+                        <strong>My Downline</strong>
+                        <button class="btn btn-outline" style="padding: 5px 10px; font-size: 12px; width: auto; margin:0;" onclick="toggleDownline()">Show List</button>
+                    </div>
+
+                    <div id="downline-list" class="downline-list">
+                        <p style="color:#999; font-size:11px;">Loading referrals...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. SUB-PAGE: NEWS -->
+    <div id="news-view" class="view" style="padding:0;">
+        <div class="page-header">
+            <i class="fas fa-arrow-left back-btn" onclick="nav('dashboard-view')"></i>
+            <span class="page-title">News Update</span>
+        </div>
+        <div style="padding: 20px;">
+            <div class="blog-post">
+                <img src="https://picsum.photos/400/150?random=1" class="blog-img">
+                <div class="blog-content">
+                    <div class="blog-title">Welcome to Social Earning</div>
+                    <div class="blog-snip">We have launched our new theme! Start earning today by completing simple tasks.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALS (Hidden) -->
+    
+    <!-- PROOF MODAL -->
+    <div id="proof-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeProofModal()">&times;</span>
+            <h3 style="margin-bottom: 10px;">Submit Proof</h3>
+            <p style="font-size: 12px; color: #666; margin-bottom: 15px;">Upload screenshot.</p>
+            <input type="hidden" id="proof-task-id">
+            <input type="file" id="proof-file" class="form-input" accept="image/*">
+            <button class="btn btn-primary" style="margin-top: 10px;" id="btn-submit-proof" onclick="submitProof()">Submit Proof</button>
+        </div>
+    </div>
+
+    <!-- LINK BANK MODAL -->
+    <div id="link-bank-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="document.getElementById('link-bank-modal').style.display='none'">&times;</span>
+            <h3>Link Bank Account</h3>
+            <div class="form-group"><label>Account Name</label><input type="text" id="bank-acc-name" class="form-input"></div>
+            <div class="form-group"><label>Account Number</label><input type="number" id="bank-acc-num" class="form-input"></div>
+            <div class="form-group">
+                <label>Bank Name</label>
+                <select id="bank-select" class="form-input">
+                    <option value="" disabled selected>Select Bank</option>
+                    <option value="Palmpay">Palmpay</option>
+                    <option value="Opay">Opay</option>
+                    <option value="Moniepoint">Moniepoint</option>
+                    <option value="Kuda">Kuda</option>
+                    <option value="GTBank">GTBank</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="saveBankDetails()">Save Details</button>
+        </div>
+    </div>
+
+    <!-- WITHDRAW SELECTION MODAL -->
+    <div id="withdraw-select-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="document.getElementById('withdraw-select-modal').style.display='none'">&times;</span>
+            <h3>Select Wallet</h3>
+            <p style="font-size: 13px; color: #666; margin-bottom: 20px;">Which balance to withdraw?</p>
+            
+            <button class="btn btn-outline" onclick="checkSpecificWithdrawalStatus('task')">
+                <i class="fas fa-tasks"></i> Task Balance
+            </button>
+            <button class="btn btn-outline" onclick="checkSpecificWithdrawalStatus('ref')">
+                <i class="fas fa-users"></i> Referral Balance
+            </button>
+        </div>
+    </div>
+
+    <!-- WITHDRAW AMOUNT MODAL -->
+    <div id="withdraw-amount-modal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="document.getElementById('withdraw-amount-modal').style.display='none'">&times;</span>
+            <h3>Withdraw Amount</h3>
+            <div class="saved-bank-box">
+                <p><strong>Bank:</strong> <span id="display-bank-name"></span></p>
+                <p><strong>Name:</strong> <span id="display-acc-name"></span></p>
+                <p><strong>Acc:</strong> <span id="display-acc-num"></span></p>
+            </div>
+            <input type="hidden" id="withdraw-type">
+            <div class="form-group">
+                <label>Amount (Min ₦500)</label>
+                <input type="number" id="withdraw-input" class="form-input" oninput="calcFee()" placeholder="Enter amount">
+            </div>
+            <div style="background: #f1f1f1; padding: 10px; border-radius: 8px; margin-bottom: 15px; font-size: 13px;">
+                <p>Fee (10%): ₦<span id="calc-fee">0</span></p>
+                <p style="font-weight: bold;">You Receive: ₦<span id="calc-receive">0</span></p>
+            </div>
+            <button class="btn btn-primary" onclick="submitWithdrawal()">Confirm</button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-auth.js";
+        import { getDatabase, ref, onValue, set, update, get, push, query, orderByChild, equalTo, runTransaction } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-database.js";
+
+        // CONFIGURATION
+        const firebaseConfig = {
+            apiKey: "AIzaSyDNqQFf7-FBzTExo-yEBWecgzv_g37H2ao",
+            authDomain: "social-earning-9ea6f.firebaseapp.com",
+            databaseURL: "https://social-earning-9ea6f-default-rtdb.firebaseio.com",
+            projectId: "social-earning-9ea6f",
+            storageBucket: "social-earning-9ea6f.firebasestorage.app",
+            messagingSenderId: "511096684314",
+            appId: "1:511096684314:web:789787ed4ce8b0d646b6a3"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let currentUser = null;
+        let currentUserData = {};
+
+        // 1. CHECK FOR REFERRAL LINK ON PAGE LOAD
+        window.onload = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const refCode = urlParams.get('ref');
+            if(refCode) {
+                // Save to session just in case
+                sessionStorage.setItem('refCode', refCode);
+                // If on register page logic
+                const refInput = document.getElementById('reg-ref');
+                if(refInput) {
+                    refInput.value = refCode;
+                    refInput.readOnly = true; // Lock it
+                    refInput.style.backgroundColor = "#e8f5e9";
+                }
+            }
+        };
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                nav('dashboard-view'); // Go to Grid Dashboard
+                loadUserData();
+                loadTasks();
+                loadWithdrawalHistory();
+            } else {
+                nav('gate-view');
+            }
+        });
+
+        function toggleLoader(show) { document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none'; }
+
+        // --- AUTH & REFERRAL LOGIC ---
+        window.handleRegister = async () => {
+            const name = document.getElementById('reg-name').value.trim(); // Phone number as ID
+            const email = document.getElementById('reg-email').value.trim();
+            const pass = document.getElementById('reg-pass').value;
+            const code = document.getElementById('reg-code').value.trim();
+            let refCode = document.getElementById('reg-ref').value.trim();
+
+            if (!code || !name || !email || !pass) return alert("Fill all fields");
+            
+            // Fallback to session storage if input is empty but they clicked a link before
+            if(!refCode) refCode = sessionStorage.getItem('refCode') || "none";
+
+            toggleLoader(true);
+
+            try {
+                // Check Coupon
+                const codeRef = ref(db, `couponCodes/${code}`);
+                const codeSnap = await get(codeRef);
+                if (!codeSnap.exists() || codeSnap.val().status === 'used') {
+                    toggleLoader(false); return alert("Invalid or Used Coupon");
+                }
+
+                // Check Phone Uniqueness
+                const usersRef = ref(db, 'users');
+                const userQuery = query(usersRef, orderByChild('myRefCode'), equalTo(name));
+                const userSnap = await get(userQuery);
+                if (userSnap.exists()) { toggleLoader(false); return alert("Phone already registered"); }
+
+                // Create User
+                const creds = await createUserWithEmailAndPassword(auth, email, pass);
+                
+                // Save User Data
+                await set(ref(db, `users/${creds.user.uid}`), {
+                    name: name, email: email, myRefCode: name, usedCopyCode: code,
+                    taskBalance: 0, refBalance: 0, referrer: refCode
+                });
+
+                // Mark Coupon Used
+                await update(codeRef, { status: 'used', usedBy: creds.user.uid, usedAt: Date.now() });
+
+                // Process Referral Reward
+                if(refCode && refCode !== "none" && refCode !== name) {
+                    // Find the referrer by their code (phone number)
+                    const refQuery = query(usersRef, orderByChild('myRefCode'), equalTo(refCode));
+                    const refSnap = await get(refQuery);
+                    
+                    if(refSnap.exists()) {
+                        // Get the User ID of the referrer
+                        const referrerId = Object.keys(refSnap.val())[0];
+                        // Add 150 to their Ref Balance
+                        await runTransaction(ref(db, `users/${referrerId}/refBalance`), (cur) => (cur || 0) + 150);
+                    }
+                }
+                toggleLoader(false);
+            } catch (error) { toggleLoader(false); alert(error.message); }
+        };
+
+        window.handleLogin = () => {
+            const e = document.getElementById('login-email').value;
+            const p = document.getElementById('login-pass').value;
+            if(!e || !p) return alert("Enter details");
+            toggleLoader(true);
+            signInWithEmailAndPassword(auth, e, p).then(()=>toggleLoader(false)).catch(e=>{toggleLoader(false);alert(e.message)});
+        };
+
+        // --- DASHBOARD DATA ---
+        function loadUserData() {
+            onValue(ref(db, `users/${currentUser.uid}`), snap => {
+                const data = snap.val();
+                if(data){
+                    currentUserData = data;
+                    document.getElementById('home-name').innerText = data.name;
+                    document.getElementById('p-name').innerText = data.name;
+                    document.getElementById('p-email').innerText = data.email;
+                    
+                    const tBal = data.taskBalance || 0;
+                    const rBal = data.refBalance || 0;
+                    
+                    document.getElementById('w-task-bal').innerText = tBal;
+                    document.getElementById('w-ref-bal').innerText = rBal;
+                    document.getElementById('w-total').innerText = tBal + rBal;
+                    document.getElementById('home-total').innerText = tBal + rBal;
+
+                    // GENERATE UNIQUE REFERRAL LINK
+                    // Assuming hosted on "mysite.com", link becomes "mysite.com/?ref=PHONE"
+                    const link = `${window.location.origin}${window.location.pathname}?ref=${data.myRefCode}`;
+                    document.getElementById('p-ref-link').value = link;
+
+                    // Load downline
+                    loadDownline(data.myRefCode);
+                }
+            });
+        }
+
+        window.copyRefLink = () => {
+            const copyText = document.getElementById("p-ref-link");
+            copyText.select();
+            copyText.setSelectionRange(0, 99999);
+            navigator.clipboard.writeText(copyText.value).then(() => alert("Link Copied!"));
+        }
+
+        // --- REFERRAL DOWNLINE ---
+        async function loadDownline(myCode) {
+            const list = document.getElementById('downline-list');
+            const usersRef = ref(db, 'users');
+            // Query users where 'referrer' field equals my code
+            const downlineQuery = query(usersRef, orderByChild('referrer'), equalTo(myCode));
+            
+            const snap = await get(downlineQuery);
+            
+            list.innerHTML = "";
+            if(snap.exists()){
+                snap.forEach(child => {
+                    const u = child.val();
+                    list.innerHTML += `
+                        <div class="downline-item">
+                            <span style="font-weight:600;">${u.name}</span> 
+                            <span style="color:#2ecc71;">Active</span>
+                        </div>`;
+                });
+            } else {
+                list.innerHTML = "<p style='color:#999; font-size:12px;'>No referrals yet.</p>";
+            }
+        }
+        window.toggleDownline = () => {
+            const list = document.getElementById('downline-list');
+            list.style.display = list.style.display === 'block' ? 'none' : 'block';
+        };
+
+        // --- WITHDRAWAL SYSTEM (UPDATED) ---
+
+        // Step 1: Check if Bank is set
+        window.checkBankAndOpenSelect = () => {
+            if (currentUserData.bankDetails && currentUserData.bankDetails.bankName) {
+                document.getElementById('withdraw-select-modal').style.display = 'flex';
+            } else {
+                document.getElementById('link-bank-modal').style.display = 'flex';
+            }
+        };
+
+        window.saveBankDetails = async () => {
+            const accName = document.getElementById('bank-acc-name').value.trim();
+            const accNum = document.getElementById('bank-acc-num').value.trim();
+            const bankName = document.getElementById('bank-select').value;
+            if(!accName || !accNum || !bankName) return alert("Fill all details");
+            toggleLoader(true);
+            const bd = { accountName: accName, accountNumber: accNum, bankName: bankName };
+            await update(ref(db, `users/${currentUser.uid}/bankDetails`), bd);
+            currentUserData.bankDetails = bd;
+            toggleLoader(false);
+            document.getElementById('link-bank-modal').style.display = 'none';
+            document.getElementById('withdraw-select-modal').style.display = 'flex';
+        };
+
+        // Step 2: GRANULAR ADMIN CHECK
+        window.checkSpecificWithdrawalStatus = async (type) => {
+            toggleLoader(true);
+            // Paths in DB: settings/withdraw_task OR settings/withdraw_ref
+            // Ensure you create these manually in Firebase Console if they don't exist, set to true/false
+            const path = type === 'task' ? 'settings/withdraw_task' : 'settings/withdraw_ref';
+            
+            const snap = await get(ref(db, path));
+            const isOpen = snap.exists() ? snap.val() : false; // Defaults to Closed (false) if missing
+
+            toggleLoader(false);
+
+            if(!isOpen) {
+                alert(`Sorry, ${type === 'task' ? 'Task' : 'Referral'} withdrawals are currently closed.`);
+            } else {
+                openAmountModal(type);
+            }
+        };
+
+        window.openAmountModal = (type) => {
+            document.getElementById('withdraw-select-modal').style.display = 'none';
+            document.getElementById('withdraw-amount-modal').style.display = 'flex';
+            
+            const bd = currentUserData.bankDetails;
+            document.getElementById('display-bank-name').innerText = bd.bankName;
+            document.getElementById('display-acc-name').innerText = bd.accountName;
+            document.getElementById('display-acc-num').innerText = bd.accountNumber;
+
+            document.getElementById('withdraw-type').value = type;
+        };
+
+        window.calcFee = () => {
+            const val = parseFloat(document.getElementById('withdraw-input').value) || 0;
+            const fee = val * 0.10;
+            document.getElementById('calc-fee').innerText = fee.toFixed(2);
+            document.getElementById('calc-receive').innerText = (val - fee).toFixed(2);
+        };
+
+        window.submitWithdrawal = async () => {
+            const type = document.getElementById('withdraw-type').value; 
+            const amount = parseInt(document.getElementById('withdraw-input').value);
+            if(!amount || amount < 500) return alert("Min ₦500");
+
+            toggleLoader(true);
+            
+            // Re-verify balance
+            const userRef = ref(db, `users/${currentUser.uid}`);
+            const snap = await get(userRef);
+            const d = snap.val();
+            const currentBal = type === 'task' ? d.taskBalance : d.refBalance;
+
+            if(amount > currentBal) {
+                toggleLoader(false); return alert("Insufficient Balance");
+            }
+
+            const fee = amount * 0.10;
+            const payout = amount - fee;
+
+            // Update Balance
+            const updates = {};
+            if (type === 'task') updates['taskBalance'] = currentBal - amount;
+            else updates['refBalance'] = currentBal - amount;
+            await update(userRef, updates);
+
+            // Record Withdrawal
+            await push(ref(db, 'withdrawals'), { 
+                userId: currentUser.uid, 
+                name: d.name, 
+                type: type,
+                amount: amount,
+                payout: payout,
+                bankDetails: d.bankDetails, 
+                status: 'Pending', 
+                date: Date.now() 
+            });
+
+            toggleLoader(false);
+            document.getElementById('withdraw-amount-modal').style.display = 'none';
+            alert("Withdrawal submitted successfully!");
+        };
+
+        function loadWithdrawalHistory() {
+            const list = document.getElementById('withdrawal-history-list');
+            const q = query(ref(db, 'withdrawals'), orderByChild('userId'), equalTo(currentUser.uid));
+            onValue(q, (snap) => {
+                list.innerHTML = "";
+                if(snap.exists()) {
+                    const arr = [];
+                    snap.forEach(c => arr.push(c.val()));
+                    arr.sort((a,b) => b.date - a.date);
+                    arr.forEach(w => {
+                        const date = new Date(w.date).toLocaleDateString();
+                        const type = w.type === 'ref' ? 'Referral' : 'Task';
+                        list.innerHTML += `
+                        <div class="history-item">
+                            <div><p style="font-weight:bold;">₦${w.amount}</p><p style="font-size:11px;color:#888;">${type} - ${date}</p></div>
+                            <span class="badge-status status-${w.status}">${w.status}</span>
+                        </div>`;
+                    });
+                } else { list.innerHTML = "<p style='color:#999;font-size:12px'>No history found.</p>"; }
+            });
+        }
+
+        // --- TASKS (unchanged mostly) ---
+        function loadTasks() {
+            onValue(ref(db, 'tasks'), snap => {
+                const list = document.getElementById('task-list');
+                list.innerHTML = "";
+                if(snap.exists()) {
+                    Object.entries(snap.val()).forEach(([id, task]) => {
+                        const subRef = ref(db, `submissions/${currentUser.uid}_${id}`);
+                        onValue(subRef, sSnap => {
+                            let btn = "";
+                            const started = localStorage.getItem(`task_${id}`);
+                            if(sSnap.exists()){
+                                const st = sSnap.val().status;
+                                if(st==='Pending') btn = `<button class="btn-task btn-pending">Pending</button>`;
+                                else if(st==='Approved') btn = `<button class="btn-task btn-completed">Done</button>`;
+                                else btn = `<button class="btn-task btn-claim" onclick="openProofModal('${id}')">Retry</button>`;
+                            } else {
+                                if(started) btn = `<button class="btn-task btn-claim" onclick="openProofModal('${id}')">Claim</button>`;
+                                else btn = `<button class="btn-task btn-start" onclick="openTask('${id}','${task.link}')">Start</button>`;
+                            }
+                            // Simplified render for brevity
+                            if(!document.getElementById(`t-${id}`)) {
+                                list.innerHTML += `<div class="task-card" id="t-${id}"><div><h4>${task.title}</h4><p>₦${task.reward}</p></div><div id="b-${id}">${btn}</div></div>`;
+                            } else { document.getElementById(`b-${id}`).innerHTML = btn; }
+                        });
+                    });
+                } else { list.innerHTML = "No tasks available."; }
+            });
+        }
+        window.openTask = (id, url) => { window.open(url); localStorage.setItem(`task_${id}`, true); };
+        window.openProofModal = (id) => { document.getElementById('proof-task-id').value = id; document.getElementById('proof-modal').style.display='flex'; };
+        window.closeProofModal = () => document.getElementById('proof-modal').style.display='none';
+        window.submitProof = () => {
+            const id = document.getElementById('proof-task-id').value;
+            const file = document.getElementById('proof-file').files[0];
+            if(!file) return alert("Select image");
+            document.getElementById('btn-submit-proof').innerText = "Uploading...";
+            const r = new FileReader();
+            r.readAsDataURL(file);
+            r.onload = () => {
+                set(ref(db, `submissions/${currentUser.uid}_${id}`), { userId: currentUser.uid, taskId: id, screenshot: r.result, status: 'Pending', date: Date.now() })
+                .then(() => { localStorage.removeItem(`task_${id}`); closeProofModal(); document.getElementById('btn-submit-proof').innerText="Submit"; alert("Submitted"); });
+            }
+        };
+
+        // NAVIGATION
+        window.nav = (id) => { document.querySelectorAll('.view').forEach(v => v.classList.remove('active')); document.getElementById(id).classList.add('active'); window.scrollTo(0,0); };
+        window.logout = () => signOut(auth).then(()=> location.reload());
+
+    </script>
+</body>
+</html>
